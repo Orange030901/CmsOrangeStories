@@ -70,7 +70,7 @@ as $$
 begin
   if new.role is distinct from old.role
      and not coalesce(public.is_admin(), false)
-     and current_user not in ('postgres','supabase_admin') then
+     and session_user not in ('postgres','supabase_admin') then
     raise exception 'Only an Admin can change profile roles';
   end if;
   return new;
