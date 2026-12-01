@@ -22,3 +22,11 @@ Lưu ý: thư mục `CMS/OrangeStories_CMS_BaiVietMoi/` là bản lưu giao di�
 - Added story metadata columns: intro content, YouTube audio URL, skip-intro flag, scheduled_at and featured.
 - Existing `posts` rows are preserved. Chapter manager UI is available for records with `post_type = 'chapter'`.
 - Scheduled publishing is not yet automated; `scheduled_at` is a schema field only until a trusted scheduler/cron workflow is configured.
+
+
+## AI chapter extraction and drag ordering (2026-12-02)
+- The `chapter-analyzer` Edge Function is deployed as version 2. It requires a valid signed-in user with Admin, Editor, or Author role.
+- Set `OPENAI_API_KEY` in Supabase Dashboard → Edge Functions → Secrets. Never put this key in GitHub or browser config.
+- The AI returns structured chapter title/content data; the editor previews and allows edits before bulk-saving chapters as drafts. Existing chapters are retained.
+- Drag a chapter card by its handle to reorder. The app calls `public.reorder_post_chapters(uuid, uuid[])`; its SQL migration is `supabase/migrations/20261202_reorder_post_chapters.sql`.
+- AI input is limited to 60,000 characters per request. Review AI output before publishing.
