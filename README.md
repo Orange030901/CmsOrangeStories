@@ -11,3 +11,6 @@ Sau khi schema.sql đã được chạy, chạy tiếp supabase/hardening.sql đ
 Bảo mật: chỉ dùng publishable key ở frontend. Không commit service_role, secret, password hoặc OpenAI key. User Auth được tạo trong Supabase Dashboard. API Tokens giả lập đã được bỏ; muốn API token thật cần backend.
 
 GitHub Pages: Repository Settings → Pages → Build and deployment → Source: GitHub Actions. Sau đó kiểm tra Actions và https://orange030901.github.io/CmsOrangeStories/.
+
+
+Lưu ý: thư mục `CMS/OrangeStories_CMS_BaiVietMoi/` là bản lưu giao diện cũ để tham khảo, còn dùng LocalStorage và KHÔNG được chọn làm thư mục deploy. Chỉ deploy frontend ở thư mục gốc repository.
