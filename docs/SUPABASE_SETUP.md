@@ -1,30 +1,22 @@
-# Thiết lập Supabase cho OrangeStories CMS
+# Supabase Setup
 
-## Cấu hình project
-Project URL và publishable key đã được đặt trong `config.js`. Publishable key là khóa công khai. Không đưa service_role, secret key, mật khẩu hoặc access token vào frontend/GitHub.
+Project URL and publishable key are configured in config.js. Publishable keys are public; never put service_role, secret keys, passwords or OpenAI API keys in frontend/GitHub.
 
-## Khởi tạo database
-1. Mở Supabase Dashboard > SQL Editor.
-2. Sao lưu dữ liệu hiện tại nếu có.
-3. Chạy file `supabase/schema.sql`.
-4. Trong Authentication > Users, tạo tài khoản quản trị đầu tiên.
-5. Chạy SQL dưới đây, thay email bằng email chính xác của user vừa tạo:
+Create the first user in Authentication → Users. The trigger creates a Viewer profile. To promote only the intended user, run this in SQL Editor after replacing the email:
 
-```sql
-update public.profiles p
-set role = 'Admin'
-from auth.users u
-where p.id = u.id
-  and lower(u.email) = lower('YOUR_ADMIN_EMAIL');
-```
+    update public.profiles p
+    set role = 'Admin'
+    from auth.users u
+    where p.id = u.id and lower(u.email) = lower('YOUR_ADMIN_EMAIL');
 
-Trigger tự tạo profile với role Viewer cho tài khoản mới. Chỉ bootstrap Admin đầu tiên bằng SQL Editor. Không cấp role bằng dữ liệu trình duyệt.
+Run supabase/verify.sql to inspect RLS, profile roles, policies, bucket and triggers.
 
-## Storage
-Schema tạo bucket public `cms-media`: ảnh có thể đọc công khai; chỉ Admin/Editor được upload, sửa và xóa. Nếu cần ảnh riêng tư, đổi bucket sang private và dùng signed URL.
+Authentication → URL Configuration: set Site URL to https://orange030901.github.io/CmsOrangeStories/ and add it to Redirect URLs. In Authentication → Sign In / Providers → Email, disable Allow new users to sign up if this is an internal CMS.
 
-## Trạng thái tích hợp
-Bản frontend gốc đang dùng LocalStorage cho dữ liệu nghiệp vụ. Supabase Auth/Database/Storage chưa được tích hợp vào toàn bộ màn hình CRUD. Chỉ cấu hình URL/key và chạy SQL không đồng nghĩa CMS đã kết nối database. Không triển khai production cho đến khi hoàn tất Auth, CRUD, upload, kiểm thử RLS và XSS.
+Bucket cms-media is public: files can be read publicly. Only Admin/Editor should upload/update/delete. Keep public only for images intended for public viewing. If switching to private, frontend must be changed to signed URLs first.
 
-## GitHub Pages
-Settings > Pages > Deploy from a branch > main > /(root). Chỉ bật sau khi đưa đầy đủ frontend (index.html, style.css, app.js, config.js) lên thư mục gốc và hoàn tất kiểm thử.
+Create Auth users in Supabase Dashboard. CMS can change roles for existing profiles. Fake API tokens have been removed; there is no API server in GitHub Pages.
+
+GitHub Pages: Settings → Pages → Build and deployment → Source: GitHub Actions. Verify https://orange030901.github.io/CmsOrangeStories/.
+
+Source code integration is in place, but test real Auth, role, RLS, CRUD, upload and XSS before production.
