@@ -1,26 +1,11 @@
-# OrangeStories CMS
+OrangeStories CMS
 
-Repository: https://github.com/Orange030901/CmsOrangeStories
+Frontend đã tích hợp Supabase JS v2: Auth, session restore, password reset, posts/categories CRUD, profiles role, cms_settings và Storage. Dữ liệu nghiệp vụ không lưu LocalStorage.
 
-## Trạng thái
-Frontend hiện được đặt ở thư mục gốc để có thể cấu hình GitHub Pages. Đăng nhập đã bị khóa an toàn vì Supabase Auth chưa được tích hợp vào app. **Không sử dụng production** cho đến khi hoàn thành Auth, CRUD, Storage và kiểm thử bảo mật.
+Chưa production-ready cho đến khi chạy supabase/verify.sql, xác nhận Admin, kiểm tra Auth signup/redirect, test RLS bằng từng role và thử website thật.
 
-## Cấu trúc
-- `index.html`, `style.css`, `app.js`: giao diện CMS (hiện các chức năng dữ liệu vẫn dựa trên LocalStorage).
-- `config.js`: Project URL + publishable key Supabase.
-- `supabase/schema.sql`: schema/RLS theo vai trò.
-- `docs/SUPABASE_SETUP.md`: hướng dẫn tạo Admin và Storage.
-- `SECURITY_AUDIT.md`: phát hiện và danh sách việc còn thiếu.
-- `CMS/OrangeStories_CMS_BaiVietMoi/`: bản lưu nguồn trước khi sắp xếp.
+Files: index.html, app.js, style.css, config.js, supabase/schema.sql, supabase/verify.sql, docs/SUPABASE_SETUP.md, SECURITY_AUDIT.md.
 
-## Thiết lập Supabase
-1. Backup database.
-2. Chạy `supabase/schema.sql` trong Supabase SQL Editor.
-3. Tạo user trong Authentication > Users.
-4. Cấp Admin theo SQL trong `docs/SUPABASE_SETUP.md`.
-5. Kiểm tra RLS và Storage policies.
+Bảo mật: chỉ dùng publishable key ở frontend. Không commit service_role, secret, password hoặc OpenAI key. User Auth được tạo trong Supabase Dashboard. API Tokens giả lập đã được bỏ; muốn API token thật cần backend.
 
-Publishable key được phép nằm ở frontend; tuyệt đối không đưa service_role, secret key hay mật khẩu vào GitHub.
-
-## GitHub Pages
-Vào Settings → Pages → Deploy from a branch → branch `main` → folder `/(root)`. Chỉ bật sau khi hoàn thành Supabase Auth/CRUD và kiểm thử RLS. Nếu bật ở trạng thái hiện tại, trang login vẫn bị khóa chủ đích.
+GitHub Pages: Repository Settings → Pages → Build and deployment → Source: GitHub Actions. Sau đó kiểm tra Actions và https://orange030901.github.io/CmsOrangeStories/.
