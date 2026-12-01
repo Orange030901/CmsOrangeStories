@@ -14,3 +14,11 @@ GitHub Pages: Repository Settings → Pages → Build and deployment → Source:
 
 
 Lưu ý: thư mục `CMS/OrangeStories_CMS_BaiVietMoi/` là bản lưu giao diện cũ để tham khảo, còn dùng LocalStorage và KHÔNG được chọn làm thư mục deploy. Chỉ deploy frontend ở thư mục gốc repository.
+
+
+## Chapter management expansion (2026-12-02)
+- Additive Supabase migration: `supabase/migrations/20261202_cms_chapters_revisions_audit.sql`.
+- Added `post_chapters` for individual chapter content/order/status/views, `post_revisions` for post/chapter revision snapshots, and `cms_audit_logs` for insert/update/delete events.
+- Added story metadata columns: intro content, YouTube audio URL, skip-intro flag, scheduled_at and featured.
+- Existing `posts` rows are preserved. Chapter manager UI is available for records with `post_type = 'chapter'`.
+- Scheduled publishing is not yet automated; `scheduled_at` is a schema field only until a trusted scheduler/cron workflow is configured.
