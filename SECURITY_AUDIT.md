@@ -29,3 +29,11 @@
 - GitHub Pages cannot set all security response headers; use a host with header control if strict CSP/HSTS is required.
 
 Do not treat the project as production-ready until browser login, CRUD, role-specific RLS, Storage, signup configuration and backup/restore tests pass.
+
+
+## Login outage investigation (2026-12-01)
+- Root cause found in root `app.js`: malformed escaping in the `categories()` HTML string caused a fatal JavaScript SyntaxError. This prevented the entire script from loading, so the login button handler was never registered.
+- Fixed `categories()` using template literals and committed as `e0c2a7b80f660603a031c729a6e0b3edf75fceec`.
+- GitHub Actions run #21 passed the JavaScript syntax check, uploaded the Pages artifact, and completed the Pages deployment successfully.
+- Supabase confirms the existing account `toan030901@gmail.com` is email-confirmed and has role Admin. No password sign-in attempts were present in the Auth log window inspected before the fix, consistent with the frontend script not running.
+- A real interactive password login could not be performed from the repository/database tools because the user's password and browser session are not accessible. After deployment, perform a hard refresh and test in the browser.
