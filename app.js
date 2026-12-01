@@ -1,5 +1,5 @@
 /* Supabase-backed OrangeStories CMS. Business data is never persisted in localStorage. */
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)],cfg=window.ORANGE_CMS_CONFIG||{};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cfg=window.ORANGE_CMS_CONFIG||{};
 const supabaseReady=!!(window.supabase&&cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY);
 const db=supabaseReady?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let session=null,profile=null,page='dashboard',P=[],C=[],S={};const roles=['Admin','Editor','Author','Viewer'];
