@@ -2,11 +2,11 @@ OrangeStories CMS
 
 Frontend đã tích hợp Supabase JS v2: Auth, session restore, password reset, posts/categories CRUD, profiles role, cms_settings và Storage. Dữ liệu nghiệp vụ không lưu LocalStorage.
 
-Chưa production-ready cho đến khi chạy supabase/verify.sql, xác nhận Admin, kiểm tra Auth signup/redirect, test RLS bằng từng role và thử website thật.
+Đã kiểm tra trực tiếp Supabase: RLS 4 bảng bật, tài khoản Auth hiện có profile Admin, policy đã rà soát, bucket cms-media giới hạn 5MB và MIME ảnh, trigger Author draft-only và function ACL đã harden. Vẫn cần kiểm tra Auth signup/redirect trong Dashboard, đăng nhập và CRUD trên trình duyệt, kiểm thử từng role, backup/restore.
 
 Files: index.html, app.js, style.css, config.js, supabase/schema.sql, supabase/hardening.sql, supabase/verify.sql, docs/SUPABASE_SETUP.md, SECURITY_AUDIT.md.
 
-Sau khi schema.sql đã được chạy, chạy tiếp supabase/hardening.sql để ép Author chỉ tạo/sửa bản nháp của chính mình và tự quản lý published_at. Chạy verify.sql từng SELECT riêng để xem từng kết quả.
+`supabase/hardening.sql` ghi lại các biện pháp hardening đã áp dụng trực tiếp vào project. `supabase/verify.sql` dùng để kiểm tra trạng thái; mỗi SELECT nên chạy riêng để xem từng kết quả.
 
 Bảo mật: chỉ dùng publishable key ở frontend. Không commit service_role, secret, password hoặc OpenAI key. User Auth được tạo trong Supabase Dashboard. API Tokens giả lập đã được bỏ; muốn API token thật cần backend.
 
