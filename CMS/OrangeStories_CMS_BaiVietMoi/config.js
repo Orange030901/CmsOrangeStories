@@ -1,7 +1,7 @@
-// OrangeStories CMS - cấu hình Supabase
-// Điền Project URL và Publishable (anon) key lấy từ Supabase Dashboard > Project Settings > API.
-// Không bao giờ đưa service_role key vào mã frontend/GitHub.
+// OrangeStories CMS - public frontend configuration.
+// Publishable key is public; database access is protected by RLS.
+// NEVER place service_role or secret keys in this file.
 window.ORANGE_CMS_CONFIG = {
-  SUPABASE_URL: "https://YOUR_PROJECT_ID.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+  SUPABASE_URL: "https://lwrvjzaichaowsfhdnma.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_qOlkarXaSe13LYS_WZ0_dA_mzGJ6u9Y"
 };
