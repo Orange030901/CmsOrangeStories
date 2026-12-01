@@ -41,3 +41,9 @@
 .preview-content{line-height:1.8;padding:16px 0;overflow-wrap:anywhere}
 .preview-content img{max-width:100%;height:auto}
 @media(max-width:900px){.post-editor-layout{grid-template-columns:1fr}.post-editor-side{grid-template-columns:1fr}.post-editor-head{align-items:flex-start;flex-direction:column}}
+
+/* The legacy editor occupies the main workspace while keeping the CMS sidebar visible. */
+.modal:has(.post-editor-modal){display:block;inset:0 0 0 246px;padding:0;background:var(--bg);overflow:auto}
+.modal:has(.post-editor-modal) .modal-box{width:100%!important;max-width:none!important;min-height:100vh;max-height:none!important;margin:0;padding:28px!important;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.modal:has(.post-editor-modal) .post-editor-modal .x{display:none}
+@media(max-width:760px){.modal:has(.post-editor-modal){left:0}.modal:has(.post-editor-modal) .modal-box{padding:16px!important}}
