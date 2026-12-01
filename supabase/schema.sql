@@ -249,3 +249,70 @@ using (
   bucket_id = 'cms-media'
   and (select public.current_user_role()) in ('Admin','Editor')
 );
+
+
+-- Enforce Author draft-only access at the database layer.
+create or replace function public.guard_post_write()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_role text;
+begin
+  v_role := public.current_user_role();
+  if v_role = 'Author' then
+    if tg_op = 'INSERT' then
+      if new.created_by is distinct from (select auth.uid()) or new.status <> 'draft' then
+        raise exception 'Authors can only create their own draft posts';
+      end if;
+    else
+      if old.created_by is distinct from (select auth.uid())
+         or new.created_by is distinct from old.created_by
+         or old.status <> 'draft' or new.status <> 'draft' then
+        raise exception 'Authors can only edit their own draft posts';
+      end if;
+    end if;
+  end if;
+  if new.status = 'published' then
+    if tg_op = 'INSERT' then
+      new.published_at := coalesce(new.published_at, now());
+    else
+      new.published_at := coalesce(new.published_at, old.published_at, now());
+    end if;
+  else
+    new.published_at := null;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists posts_guard_write on public.posts;
+create trigger posts_guard_write before insert or update on public.posts
+for each row execute function public.guard_post_write();
+
+-- Restrict SECURITY DEFINER helper functions from direct anonymous RPC execution.
+revoke execute on function public.current_user_role() from public, anon;
+grant execute on function public.current_user_role() to authenticated;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+revoke execute on function public.guard_profile_role_change() from public, anon, authenticated;
+revoke execute on function public.handle_new_auth_user() from public, anon, authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+revoke execute on function public.guard_post_write() from public, anon, authenticated;
+
+alter default privileges for role postgres in schema public
+revoke execute on functions from public, anon, authenticated;
+
+-- Public read is intentional for published media URLs; restrict upload types and size.
+update storage.buckets
+set file_size_limit = 5242880,
+    allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif']
+where id = 'cms-media';
+
+-- Create the first Admin profile explicitly after creating the Auth user:
+-- insert into public.profiles(id, display_name, role)
+-- select id, coalesce(split_part(email,'@',1),''), 'Admin'
+-- from auth.users where email = 'YOUR_ADMIN_EMAIL'
+-- on conflict (id) do update set role = 'Admin';
