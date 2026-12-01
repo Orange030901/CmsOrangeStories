@@ -10,7 +10,7 @@ select 'profiles_and_roles',
          'auth_user_count',(select count(*) from auth.users),
          'profile_count',(select count(*) from public.profiles),
          'roles',(select coalesce(jsonb_agg(jsonb_build_object('role',role,'count',n) order by role),'[]'::jsonb) from (select role,count(*) n from public.profiles group by role) x),
-         'admins',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'email',u.email,'role',p.role),'[]'::jsonb) from public.profiles p left join auth.users u on u.id=p.id where p.role='Admin')
+         'admins',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'email',u.email,'role',p.role)) from public.profiles p left join auth.users u on u.id=p.id where p.role='Admin'),'[]'::jsonb)
        )
 union all
 select 'policies',
