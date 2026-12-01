@@ -1,12 +1,18 @@
--- OrangeStories CMS hardening migration
--- Run after schema.sql. Safe to re-run.
--- Enforces Author restrictions at the database layer (not only in the UI)
--- and maintains published_at consistently.
+-- OrangeStories CMS production hardening
+-- Idempotent. Apply after schema.sql.
+-- This migration repairs the initial Admin profile only when the known account exists,
+-- enforces Author draft-only rules in PostgreSQL, restricts helper RPC execution,
+-- and constrains Storage uploads.
+
+insert into public.profiles (id, display_name, role)
+select id, coalesce(split_part(email, '@', 1), ''), 'Admin'
+from auth.users
+where email = 'toan030901@gmail.com'
+on conflict (id) do nothing;
 
 create or replace function public.guard_post_write()
 returns trigger
 language plpgsql
-security definer
 set search_path = ''
 as $$
 declare
@@ -42,6 +48,7 @@ begin
     new.published_at := null;
   end if;
 
+  new.updated_at := now();
   return new;
 end;
 $$;
@@ -51,7 +58,20 @@ create trigger posts_guard_write
 before insert or update on public.posts
 for each row execute function public.guard_post_write();
 
--- Verify the trigger after applying:
--- select trigger_name, event_manipulation
--- from information_schema.triggers
--- where event_object_schema='public' and event_object_table='posts';
+revoke execute on function public.current_user_role() from public, anon;
+grant execute on function public.current_user_role() to authenticated;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+revoke execute on function public.guard_profile_role_change() from public, anon, authenticated;
+revoke execute on function public.handle_new_auth_user() from public, anon, authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+revoke execute on function public.guard_post_write() from public, anon, authenticated;
+
+alter default privileges for role postgres in schema public
+revoke execute on functions from public, anon, authenticated;
+
+update storage.buckets
+set file_size_limit = 5242880,
+    allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif']
+where id = 'cms-media';
