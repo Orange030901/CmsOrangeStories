@@ -49,3 +49,14 @@
 @media(max-width:760px){.modal:has(.post-editor-modal){left:0}.modal:has(.post-editor-modal) .modal-box{padding:16px!important}}
 
 .chapter-item summary{list-style:none}.chapter-item summary::-webkit-details-marker{display:none}.chapter-item textarea{min-height:220px;line-height:1.6}.chapter-item input,.chapter-item select{width:100%}.chapter-item .pill{white-space:nowrap}
+
+/* Chapter manager: drag-and-drop and AI extraction preview */
+.chapter-item{transition:border-color .15s,opacity .15s}
+.chapter-item.dragging{opacity:.42}
+.chapter-item.drag-over{border-color:var(--accent,#2583e9)!important;box-shadow:0 0 0 2px rgba(37,131,233,.16)}
+.chapter-drag-handle{font-size:22px;color:var(--muted);cursor:grab;user-select:none}
+.ai-chapter-result{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ai-chapter-item{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px}
+.ai-chapter-item summary{cursor:pointer;margin-bottom:10px}
+.ai-chapter-item textarea{width:100%;min-height:160px;line-height:1.55}
+.ai-chapter-item input{width:100%}
