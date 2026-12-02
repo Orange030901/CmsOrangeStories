@@ -75,7 +75,7 @@ async function loadChapterManager(){
  const host=$('#chapterList');if(!host)return;
  if(!editing){host.innerHTML='<p class="hint">Hãy lưu thông tin truyện trước, sau đó thêm các chương.</p>';return}
  host.textContent='Đang tải chương...';
- try{const {data,error}=await db.from('post_chapters').select('*').eq('post_id',editing).order('sort_order',{ascending:true}).order('chapter_number',{ascending:true});if(error)throw error;editorChapters=data||[];renderChapterManager()}catch(e){host.innerHTML='<p class="hint">Không tải được chương: '+esc(e.message)+'</p>';console.error(e)}
+ try{const {data,error}=await db.from('post_chapters').select('*').eq('post_id',editing).order('sort_order',{ascending:true}).order('chapter_number',{ascending:true});if(error)throw error;editorChapters=data||[];renderChapterManager();if(editorChapters.length){window.postDraft.content_mode='chapter';$('#normalMode')?.classList.remove('active');$('#chapterMode')?.classList.add('active');$('#chapterManager')?.classList.remove('hidden')}}catch(e){host.innerHTML='<p class="hint">Không tải được chương: '+esc(e.message)+'</p>';console.error(e)}
 }
 function renderChapterManager(){
  const host=$('#chapterList');if(!host)return;
