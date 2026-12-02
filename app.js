@@ -155,10 +155,10 @@ async function moveChapter(id,delta){
 let quickChapterDrafts=[];
 function analyzeChapters(){
  const doc=new DOMParser().parseFromString($('#pContent').innerHTML,'text/html');
- const prefixRe=/^(?:chapter|chap(?:ter)?|ch\\.?|episode|ep\\.?|part|volume|vol\\.?|book|cap[ií]tulo|cap\\.?|chương)\\s*(\\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\\s*(?:(?:[:：—–-]|\\.)\\s*|\\s+)?(.*?)\\s*$/i;
- const numberedRe=/^(\\d{1,3}|[ivxlcdm]+)\\s*[.)：:\\-—–]\\s*(.+?)\\s*$/i;
+ const prefixRe=/^(?:chapter|chap(?:ter)?|ch\.?|episode|ep\.?|part|volume|vol\.?|book|cap[ií]tulo|cap\.?|chương)\s*(\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:(?:[:：—–-]|\.)\s*|\s+)?(.*?)\s*$/i;
+ const numberedRe=/^(\d{1,3}|[ivxlcdm]+)\s*[.)：:\-—–]\s*(.+?)\s*$/i;
  const parseHeading=value=>{
-  const text=(value||'').replace(/\\s+/g,' ').trim();
+  const text=(value||'').replace(/\s+/g,' ').trim();
   let m=text.match(prefixRe);
   if(m)return {number:m[1],title:(m[2]||'').trim()||('Chapter '+m[1])};
   m=text.match(numberedRe);
@@ -166,7 +166,7 @@ function analyzeChapters(){
   return null;
  };
  const candidates=[...doc.body.querySelectorAll('h1,h2,h3,h4,p,li,div')].filter(el=>{
-  const text=(el.innerText||el.textContent||'').replace(/\\s+/g,' ').trim();
+  const text=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
   if(text.length>180||!parseHeading(text))return false;
   if(el.matches('div')&&el.querySelector('h1,h2,h3,h4,p,li,div'))return false;
   return true;
