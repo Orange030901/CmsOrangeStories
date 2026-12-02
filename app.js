@@ -20,7 +20,7 @@ $('#forgotBtn').addEventListener('click',handleForgotPassword);
 $('#password').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleLogin()}});
 $('#logout').onclick=async()=>{const {error}=await db.auth.signOut();if(error)err(error);session=null;loginView('Đã đăng xuất')};
 if(db)db.auth.onAuthStateChange((_ev,s)=>{session=s;if(!s){profile=null;loginView()}else{setTimeout(async()=>{if(session?.user?.id!==s.user.id)return;try{await getProfile();appView()}catch(e){loginView(e.message)}},0)}});
-$('#nav').onclick=e=>{let b=e.target.closest('[data-page]');if(b&&!b.classList.contains('hidden'))go(b.dataset.page)};$('#themeBtn').onclick=()=>document.body.classList.toggle('light');
+$('#nav').onclick=e=>{let b=e.target.closest('[data-page]');if(!b||b.classList.contains('hidden'))return;if($('#modalBox').classList.contains('post-editor-modal')){closePostEditorForNavigation()}else if(!$('#modal').classList.contains('hidden')){closeModal()}go(b.dataset.page)};$('#themeBtn').onclick=()=>document.body.classList.toggle('light');
 $('#modalClose').onclick=closeModal;$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};function openModal(){$('#modal').classList.remove('hidden')}function closeModal(){$('#modal').classList.add('hidden')}
 const names={dashboard:'Bảng điều khiển',posts:'Bài viết',categories:'Danh mục',media:'Thư viện phương tiện',users:'Người dùng & vai trò',settings:'Cài đặt chung',ads:'Quản lý quảng cáo',permissions:'Phân quyền tài khoản',tokens:'API Tokens',cache:'Xóa cache',password:'Đổi mật khẩu'};
 function go(p){page=p;$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#crumb').textContent=names[p];render()}
@@ -78,6 +78,7 @@ function editPost(id){
  $('#modalBox').style.width='min(1500px,98vw)';$('#modalBox').style.maxHeight='96vh';$('#modalBox').style.padding='24px';openModal();updateSeoPreview();$('#chapterManager').classList.toggle('hidden',p.post_type!=='chapter');loadChapterManager();
 }
 function closePostEditor(){clearTimeout(autoSaveTimer);$('#modalBox').classList.remove('post-editor-modal');$('#modalBox').style.width='';$('#modalBox').style.maxHeight='';$('#modalBox').style.padding='';closeModal()}
+function closePostEditorForNavigation(){$('#modalBox').classList.remove('post-editor-modal');$('#modalBox').style.width='';$('#modalBox').style.maxHeight='';$('#modalBox').style.padding='';closeModal()}
 function renderAliases(){return (window.postDraft?.aliases||[]).map((a,i)=>'<span class="alias-chip">'+esc(a)+' <button onclick="removePostAlias('+i+')">×</button></span>').join('')}
 function addPostAlias(){let v=$('#pAlias').value.trim();if(!v)return;window.postDraft.aliases=window.postDraft.aliases||[];if(!window.postDraft.aliases.includes(v))window.postDraft.aliases.push(v);$('#pAlias').value='';$('#aliasList').innerHTML=renderAliases()}
 function removePostAlias(i){window.postDraft.aliases.splice(i,1);$('#aliasList').innerHTML=renderAliases()}
