@@ -33,3 +33,6 @@ Lưu ý: thư mục `CMS/OrangeStories_CMS_BaiVietMoi/` là bản lưu giao di�
 
 
 See [docs/STORYCORE_PARITY.md](docs/STORYCORE_PARITY.md) for the current StoryCore parity scope, ads integration contract, and backend-dependent limitations.
+
+
+Source validation is run on pull requests before merge.
