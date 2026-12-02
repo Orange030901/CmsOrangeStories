@@ -210,7 +210,15 @@ async function createChaptersFromQuickAnalysis(){
   const current=existing||[];
   if(current.length&&!confirm('Truyện đã có '+current.length+' chương. Các chương mới sẽ được thêm tiếp theo, không ghi đè chương cũ. Tiếp tục?'))return;
   const start=current.reduce((m,c)=>Math.max(m,Number(c.chapter_number)||0),0);
-  const rows=selected.map((c,i)=>{
+  let carry='';
+  const merged=[];
+  quickChapterDrafts.forEach(c=>{
+   const heading='<h2>Chapter '+esc(c.sourceNumber)+': '+esc(c.title)+'</h2>';
+   if(c.skip){carry+=heading+(c.content||'');return;}
+   merged.push({...c,content:carry+(c.content||'')});carry='';
+  });
+  if(carry&&merged.length)merged[merged.length-1].content+=(merged[merged.length-1].content?'':'')+carry;
+  const rows=merged.map((c,i)=>{
    const n=start+i+1,title=c.title||('Chương '+n);
    return {post_id:editing,chapter_number:n,title:'Chapter '+n+': '+title,slug:'chapter-'+n+'-'+slugify(title).slice(0,80),content:c.content,status:'draft',sort_order:current.length+i,created_by:userId};
   });
