@@ -155,21 +155,30 @@ async function moveChapter(id,delta){
 let quickChapterDrafts=[];
 function analyzeChapters(){
  const doc=new DOMParser().parseFromString($('#pContent').innerHTML,'text/html');
- const re=/^\\s*(?:chapter|chap(?:ter)?|ch\\.?|episode|ep\\.?)\\s*(\\d+|[ivxlcdm]+)\\s*[:：—–-]\\s*(.+?)\\s*$/i;
+ const prefixRe=/^(?:chapter|chap(?:ter)?|ch\.?|episode|ep\.?|part|volume|vol\.?|book|cap[ií]tulo|cap\.?|chương)\s*(\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:(?:[:：—–-]|\.)\s*|\s+)?(.*?)\s*$/i;
+ const numberedRe=/^(\d{1,3}|[ivxlcdm]+)\s*[.)：:\-—–]\s*(.+?)\s*$/i;
+ const parseHeading=value=>{
+  const text=(value||'').replace(/\s+/g,' ').trim();
+  let m=text.match(prefixRe);
+  if(m)return {number:m[1],title:(m[2]||'').trim()||('Chapter '+m[1])};
+  m=text.match(numberedRe);
+  if(m)return {number:m[1],title:m[2].trim()};
+  return null;
+ };
  const candidates=[...doc.body.querySelectorAll('h1,h2,h3,h4,p,li,div')].filter(el=>{
-  const text=(el.innerText||el.textContent||'').replace(/\\s+/g,' ').trim();
-  if(text.length>180||!re.test(text))return false;
+  const text=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
+  if(text.length>180||!parseHeading(text))return false;
   if(el.matches('div')&&el.querySelector('h1,h2,h3,h4,p,li,div'))return false;
   return true;
  });
  const panel=$('#chapterAnalysis');panel.classList.remove('hidden');quickChapterDrafts=[];
- if(!candidates.length){panel.innerHTML='<b>Chưa nhận diện được chương</b><p>Hãy định dạng mỗi tiêu đề thành <code>Chapter 1: TIÊU ĐỀ</code> hoặc <code>Chapter 1 — TIÊU ĐỀ</code>.</p>';return}
+ if(!candidates.length){panel.innerHTML='<b>Chưa nhận diện được chương</b><p>Hỗ trợ: <code>chapter 1 tiêu đề</code>, <code>CHAPTER 1: Tiêu đề</code>, <code>Chapter 1 — Tiêu đề</code>, <code>Chương 1: Tiêu đề</code>, <code>Capítulo 1: Título</code>, <code>Episode 1: Title</code>, <code>Part 1: Title</code> hoặc <code>1. Tiêu đề</code>.</p>';return}
  candidates.forEach((heading,i)=>{
-  const match=(heading.innerText||heading.textContent||'').replace(/\\s+/g,' ').trim().match(re);
+  const match=parseHeading(heading.innerText||heading.textContent||'');
   const range=doc.createRange();range.setStartAfter(heading);
   if(candidates[i+1])range.setEndBefore(candidates[i+1]);else range.setEnd(doc.body,doc.body.childNodes.length);
   const holder=doc.createElement('div');holder.appendChild(range.cloneContents());
-  quickChapterDrafts.push({sourceNumber:match[1],title:match[2].trim(),content:clean(holder.innerHTML.trim())});
+  quickChapterDrafts.push({sourceNumber:match.number,title:match.title,content:clean(holder.innerHTML.trim())});
  });
  panel.innerHTML='<div class="ai-chapter-result"><b>Đã nhận diện '+quickChapterDrafts.length+' chương</b><ol>'+quickChapterDrafts.map(x=>'<li><b>Chapter '+esc(x.sourceNumber)+': '+esc(x.title)+'</b><span class="hint"> · '+x.content.length.toLocaleString('vi-VN')+' ký tự</span></li>').join('')+'</ol><p class="hint">Nội dung được chia theo tiêu đề trong văn bản gốc. Chuyển sang chế độ Chương không gọi AI.</p><div class="row between"><span class="hint">Các chương sẽ được lưu ở trạng thái Bản nháp để bạn kiểm tra.</span><button class="primary" onclick="createChaptersFromQuickAnalysis()">Chuyển '+quickChapterDrafts.length+' chương sang chế độ Chương</button></div></div>';
 }
