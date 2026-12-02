@@ -30,3 +30,9 @@ Lưu ý: thư mục `CMS/OrangeStories_CMS_BaiVietMoi/` là bản lưu giao di�
 - The AI returns structured chapter title/content data; the editor previews and allows edits before bulk-saving chapters as drafts. Existing chapters are retained.
 - Drag a chapter card by its handle to reorder. The app calls `public.reorder_post_chapters(uuid, uuid[])`; its SQL migration is `supabase/migrations/20261202_reorder_post_chapters.sql`.
 - AI input is limited to 60,000 characters per request. Review AI output before publishing.
+
+
+See [docs/STORYCORE_PARITY.md](docs/STORYCORE_PARITY.md) for the current StoryCore parity scope, ads integration contract, and backend-dependent limitations.
+
+
+Source validation is run on pull requests before merge.
