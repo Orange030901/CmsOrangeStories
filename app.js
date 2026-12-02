@@ -210,15 +210,15 @@ async function createChaptersFromQuickAnalysis(){
   const current=existing||[];
   if(current.length&&!confirm('Truyện đã có '+current.length+' chương. Các chương mới sẽ được thêm tiếp theo, không ghi đè chương cũ. Tiếp tục?'))return;
   const start=current.reduce((m,c)=>Math.max(m,Number(c.chapter_number)||0),0);
-  const merged=[];
+  const merged=[];let leadingSkippedContent='';
   quickChapterDrafts.forEach(c=>{
    const skippedBlock='<h2>Chapter '+esc(c.sourceNumber)+': '+esc(c.title)+'</h2>'+(c.content||'');
    if(c.skip){
     if(merged.length)merged[merged.length-1].content+=skippedBlock;
-    else merged.push({sourceNumber:c.sourceNumber,title:c.title,content:skippedBlock,skip:false});
+    else leadingSkippedContent+=skippedBlock;
     return;
    }
-   merged.push({...c,content:c.content||''});
+   merged.push({...c,content:leadingSkippedContent+(c.content||'')});leadingSkippedContent='';
   });
   const rows=merged.map((c,i)=>{
    const n=start+i+1,title=c.title||('Chương '+n);
