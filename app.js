@@ -112,7 +112,7 @@ async function loadChapterManager(){
 function renderChapterManager(){
  const host=$('#chapterList');if(!host)return;
  if(!editorChapters.length){host.innerHTML='<p class="hint">Chưa có chương. Nhấn “Thêm chương” hoặc dùng AI tách chương.</p>';return}
- host.innerHTML=editorChapters.map((c,i)=>'<details class="chapter-item" data-chapter-id="'+c.id+'" draggable="true" ondragstart="chapterDragStart(event,'+JSON.stringify(c.id)+')" ondragover="chapterDragOver(event)" ondrop="chapterDrop(event,'+JSON.stringify(c.id)+')" ondragend="chapterDragEnd(event)" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0"><summary style="cursor:grab;display:flex;gap:12px;align-items:center"><span title="Kéo để sắp xếp" class="chapter-drag-handle">⠿</span><span class="pill">'+String(c.chapter_number).padStart(2,'0')+'</span><b style="flex:1">'+esc(c.title)+'</b><span class="hint">👁 '+(c.views||0)+'</span><span class="pill">'+(c.status==='published'?'Đã xuất bản':c.status==='trash'?'Thùng rác':'Bản nháp')+'</span></summary><div style="padding-top:12px"><label>TIÊU ĐỀ CHƯƠNG</label><input id="chapterTitle-'+c.id+'" value="'+esc(c.title)+'" style="width:100%"><label>SLUG</label><input id="chapterSlug-'+c.id+'" value="'+esc(c.slug||'')+'" style="width:100%"><label>NỘI DUNG CHƯƠNG</label><textarea id="chapterContent-'+c.id+'" rows="12" style="width:100%">'+esc(c.content||'')+'</textarea><label>TRẠNG THÁI</label><select id="chapterStatus-'+c.id+'"><option value="draft" '+(c.status==='draft'?'selected':'')+'>Bản nháp</option><option value="published" '+(c.status==='published'?'selected':'')+'>Đã xuất bản</option><option value="trash" '+(c.status==='trash'?'selected':'')+'>Thùng rác</option></select><div class="row between" style="margin-top:12px"><div class="row"><button class="outline smallbtn" onclick="moveChapter(\''+c.id+'\',-1)">↑ Lên</button><button class="outline smallbtn" onclick="moveChapter(\''+c.id+'\',1)">↓ Xuống</button></div><div class="row"><button class="danger smallbtn" onclick="deleteChapter(\''+c.id+'\')">Xóa chương</button><button class="primary smallbtn" onclick="saveChapter(\''+c.id+'\')">Lưu chương</button></div></div></div></details>').join('');
+ host.innerHTML=editorChapters.map((c,i)=>'<details class="chapter-item" data-chapter-id="'+c.id+'" draggable="true" ondragstart="chapterDragStart(event,'+JSON.stringify(c.id)+')" ondragover="chapterDragOver(event)" ondrop="chapterDrop(event,'+JSON.stringify(c.id)+')" ondragend="chapterDragEnd(event)" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0"><summary style="cursor:grab;display:flex;gap:12px;align-items:center"><span title="Kéo để sắp xếp" class="chapter-drag-handle">⠿</span><span class="pill">'+String(c.chapter_number).padStart(2,'0')+'</span><b style="flex:1">'+esc(c.title)+'</b><span class="hint">👁 '+(c.views||0)+'</span><span class="pill">'+(c.status==='published'?'Đã xuất bản':c.status==='trash'?'Thùng rác':'Bản nháp')+'</span></summary><div style="padding-top:12px"><label>TIÊU ĐỀ CHƯƠNG</label><input id="chapterTitle-'+c.id+'" value="'+esc(c.title)+'" style="width:100%"><label>SLUG</label><input id="chapterSlug-'+c.id+'" value="'+esc(c.slug||'')+'" style="width:100%"><label>ẢNH ĐẦU CHƯƠNG</label><div class="row" style="gap:8px;align-items:center"><input id="chapterImage-'+c.id+'" value="'+esc(c.image_url||'')+'" placeholder="URL ảnh hoặc tải ảnh lên" style="flex:1;min-width:0"><label class="outline smallbtn" style="cursor:pointer">Tải ảnh<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadChapterImage(\''+c.id+'\',this)"></label></div>'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="Ảnh đầu chương" style="display:block;max-width:220px;max-height:140px;object-fit:cover;border-radius:8px;margin:8px 0">':'')+'<label>NỘI DUNG CHƯƠNG</label><textarea id="chapterContent-'+c.id+'" rows="12" style="width:100%">'+esc(c.content||'')+'</textarea><label>TRẠNG THÁI</label><select id="chapterStatus-'+c.id+'"><option value="draft" '+(c.status==='draft'?'selected':'')+'>Bản nháp</option><option value="published" '+(c.status==='published'?'selected':'')+'>Đã xuất bản</option><option value="trash" '+(c.status==='trash'?'selected':'')+'>Thùng rác</option></select><div class="row between" style="margin-top:12px"><div class="row"><button class="outline smallbtn" onclick="moveChapter(\''+c.id+'\',-1)">↑ Lên</button><button class="outline smallbtn" onclick="moveChapter(\''+c.id+'\',1)">↓ Xuống</button></div><div class="row"><button class="danger smallbtn" onclick="deleteChapter(\''+c.id+'\')">Xóa chương</button><button class="primary smallbtn" onclick="saveChapter(\''+c.id+'\')">Lưu chương</button></div></div></div></details>').join('');
 }
 async function addChapter(){
  if(!editing){toast('Hãy lưu truyện trước khi thêm chương');return}
@@ -121,12 +121,26 @@ async function addChapter(){
  const {data,error}=await db.from('post_chapters').insert({post_id:editing,chapter_number:next,title:'Chapter '+next+': Tiêu đề chương',slug:'chapter-'+next,content:'',status:'draft',sort_order:editorChapters.length,created_by:userId}).select('*').single();
  if(error)return err(error);editorChapters.push(data);renderChapterManager();toast('Đã thêm chương '+next);
 }
+async function uploadChapterImage(id,input){
+ const file=input.files?.[0];if(!file)return;
+ if(file.size>5*1024*1024||!/^image\/(jpeg|png|webp|gif)$/.test(file.type)){input.value='';return toast('Chỉ nhận JPG/PNG/WEBP/GIF tối đa 5MB')}
+ try{
+  const userId=await requireAuthUserId();
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path=userId+'/chapters/'+crypto.randomUUID()+'-'+safe;
+  const {error}=await db.storage.from('cms-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw error;
+  const url=db.storage.from('cms-media').getPublicUrl(path).data.publicUrl;
+  const field=$('#chapterImage-'+id);if(field)field.value=url;
+  toast('Đã tải ảnh chương lên Storage. Nhấn Lưu chương để lưu ảnh.');
+ }catch(e){err(e)}finally{input.value=''}
+}
 async function saveChapter(id){
  const c=editorChapters.find(x=>x.id===id);if(!c)return;
  const title=$('#chapterTitle-'+id).value.trim();if(!title)return toast('Nhập tiêu đề chương');
  const status=$('#chapterStatus-'+id).value;
  if(can('Author')&&!can('Admin','Editor')&&status!=='draft')return toast('Author chỉ được lưu chương ở trạng thái nháp');
- const payload={title,slug:slugify($('#chapterSlug-'+id).value||title),content:$('#chapterContent-'+id).value,status,updated_at:new Date().toISOString()};
+ const payload={title,slug:slugify($('#chapterSlug-'+id).value||title),content:$('#chapterContent-'+id).value,image_url:$('#chapterImage-'+id)?.value.trim()||null,status,published_at:status==='published'?(c.published_at||new Date().toISOString()):null,updated_at:new Date().toISOString()};
  const {error}=await db.from('post_chapters').update(payload).eq('id',id);if(error)return err(error);
  Object.assign(c,payload);renderChapterManager();toast('Đã lưu chương');
 }
@@ -182,7 +196,7 @@ function analyzeChapters(){
   const holder=doc.createElement('div');holder.appendChild(range.cloneContents());
   quickChapterDrafts.push({sourceNumber:match.number,title:match.title,content:clean(holder.innerHTML.trim()),skip:false});
  });
- panel.innerHTML='<div class="ai-chapter-result"><b>Đã nhận diện '+quickChapterDrafts.length+' tiêu đề chương</b><p class="hint">Bỏ chọn những mục bạn không muốn tách thành chương. Nội dung của mục bỏ chọn sẽ được gộp vào phần trước đó, không bị mất.</p><ol>'+quickChapterDrafts.map((x,i)=>'<li style="margin:9px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" '+(!x.skip?'checked':'')+' onchange="toggleQuickChapter('+i+',this.checked)" style="width:auto;margin-top:3px"><span><b>Chapter '+esc(x.sourceNumber)+': '+esc(x.title)+'</b><span class="hint"> · '+x.content.length.toLocaleString('vi-VN')+' ký tự</span></span></label></li>').join('')+'</ol><p class="hint">Các chương được chọn sẽ lưu ở trạng thái Bản nháp. Không gọi AI ở bước chuyển này.</p><div class="row between"><span class="hint" id="quickChapterSelectedCount">'+quickChapterDrafts.filter(x=>!x.skip).length+' / '+quickChapterDrafts.length+' được chọn</span><button class="primary" onclick="createChaptersFromQuickAnalysis()">Chuyển chương đã chọn</button></div></div>';
+ panel.innerHTML='<div class="ai-chapter-result"><b>Đã nhận diện '+quickChapterDrafts.length+' tiêu đề chương</b><p class="hint">Bỏ chọn những mục bạn không muốn tách thành chương. Nội dung của mục bỏ chọn sẽ được gộp vào phần trước đó, không bị mất.</p><ol>'+quickChapterDrafts.map((x,i)=>'<li style="margin:9px 0"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" '+(!x.skip?'checked':'')+' onchange="toggleQuickChapter('+i+',this.checked)" style="width:auto;margin-top:3px"><span><b>Chapter '+esc(x.sourceNumber)+': '+esc(x.title)+'</b><span class="hint"> · '+x.content.length.toLocaleString('vi-VN')+' ký tự</span></span></label></li>').join('')+'</ol><p class="hint">Các chương được chọn sẽ tự động xuất bản ngay sau khi chuyển. Không gọi AI ở bước này.</p><div class="row between"><span class="hint" id="quickChapterSelectedCount">'+quickChapterDrafts.filter(x=>!x.skip).length+' / '+quickChapterDrafts.length+' được chọn</span><button class="primary" onclick="createChaptersFromQuickAnalysis()">Chuyển chương đã chọn</button></div></div>';
 }
 function toggleQuickChapter(index,checked){
  const item=quickChapterDrafts[index];if(!item)return;item.skip=!checked;
@@ -204,6 +218,7 @@ async function createChaptersFromQuickAnalysis(){
  if(!quickChapterDrafts.length)return toast('Chưa có kết quả phân tích nhanh');
  try{
   const userId=await requireAuthUserId();
+  if(!can('Admin','Editor'))throw new Error('Tự động xuất bản chương chỉ dành cho Admin hoặc Editor. Hãy nhờ Admin/Editor chuyển chương.');
   const selected=quickChapterDrafts.filter(c=>!c.skip);
   if(!selected.length)return toast('Bạn đã bỏ chọn tất cả chương. Không có dữ liệu nào được chuyển.');
   const {data:existing,error:loadError}=await db.from('post_chapters').select('id,chapter_number').eq('post_id',editing).order('chapter_number',{ascending:true});
@@ -223,7 +238,7 @@ async function createChaptersFromQuickAnalysis(){
   });
   const rows=merged.map((c,i)=>{
    const n=start+i+1,title=c.title||('Chương '+n);
-   return {post_id:editing,chapter_number:n,title:'Chapter '+n+': '+title,slug:'chapter-'+n+'-'+slugify(title).slice(0,80),content:c.content,status:'draft',sort_order:current.length+i,created_by:userId};
+   return {post_id:editing,chapter_number:n,title:'Chapter '+n+': '+title,slug:'chapter-'+n+'-'+slugify(title).slice(0,80),content:c.content,status:'published',published_at:new Date().toISOString(),sort_order:current.length+i,created_by:userId};
   });
   const {data,error}=await db.from('post_chapters').insert(rows).select('*');
   if(error)throw error;
@@ -238,7 +253,7 @@ async function createChaptersFromQuickAnalysis(){
 }
 function panelQuickChapterSuccess(){
  const panel=$('#chapterAnalysis');
- if(panel)panel.innerHTML='<b>Đã chuyển nội dung thành '+editorChapters.length+' chương</b><p class="hint">Các chương đã được lưu ở trạng thái Bản nháp. Mở từng chương trong mục Quản lý chương để kiểm tra và chỉnh sửa.</p>';
+ if(panel)panel.innerHTML='<b>Đã chuyển nội dung thành '+editorChapters.length+' chương</b><p class="hint">Các chương đã được tự động xuất bản. Bạn có thể thêm ảnh đầu chương hoặc chỉnh sửa bất cứ lúc nào.</p>';
 }
 let aiChapterDrafts=[];
 async function analyzeChaptersAI(){
