@@ -60,3 +60,12 @@
 .ai-chapter-item summary{cursor:pointer;margin-bottom:10px}
 .ai-chapter-item textarea{width:100%;min-height:160px;line-height:1.55}
 .ai-chapter-item input{width:100%}
+
+/* StoryCore-like four-icon post action bar */
+td.actions{display:table-cell;white-space:nowrap;min-width:176px;padding:10px 8px;vertical-align:middle}
+th:last-child{min-width:176px;white-space:nowrap}
+.actions .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:34px;padding:0;margin:0 2px;border:1px solid transparent;border-radius:7px;color:#89a5c8;vertical-align:middle}
+.actions .icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.actions .icon-btn:hover{background:#203653;border-color:#42658e;color:#9bcaff}
+.actions .icon-btn.danger:hover{background:#48232c;border-color:#8c3a4a;color:#ff8794}
+.actions .icon-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
