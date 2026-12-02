@@ -182,7 +182,7 @@ function analyzeChapters(){
  });
  panel.innerHTML='<div class="ai-chapter-result"><b>Đã nhận diện '+quickChapterDrafts.length+' chương</b><ol>'+quickChapterDrafts.map(x=>'<li><b>Chapter '+esc(x.sourceNumber)+': '+esc(x.title)+'</b><span class="hint"> · '+x.content.length.toLocaleString('vi-VN')+' ký tự</span></li>').join('')+'</ol><p class="hint">Nội dung được chia theo tiêu đề trong văn bản gốc. Chuyển sang chế độ Chương không gọi AI.</p><div class="row between"><span class="hint">Các chương sẽ được lưu ở trạng thái Bản nháp để bạn kiểm tra.</span><button class="primary" onclick="createChaptersFromQuickAnalysis()">Chuyển '+quickChapterDrafts.length+' chương sang chế độ Chương</button></div></div>';
 }
-async async function createChaptersFromQuickAnalysis(){
+async function createChaptersFromQuickAnalysis(){
  if(!editing)return toast('Hãy lưu bài viết trước khi chuyển nội dung thành chương');
  if(!quickChapterDrafts.length)return toast('Chưa có kết quả phân tích nhanh');
  try{
