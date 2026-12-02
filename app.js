@@ -29,7 +29,27 @@ function permissions(){if(!can('Admin'))throw Error('Chỉ Admin được xem ma
 function tokens(){$('#content').innerHTML='<h1>API Tokens</h1><div class="form-card" style="max-width:900px"><p>Không lưu API token thô trong trình duyệt hoặc localStorage. Chức năng cấp, thu hồi và chỉ hiển thị token một lần cần Edge Function phía máy chủ cùng bảng lưu hash.</p><p class="hint">Chức năng này được giữ an toàn và chưa bật cho tới khi bổ sung dịch vụ quản lý token phía máy chủ.</p></div>'}
 function cachePage(){$('#content').innerHTML='<h1>Xóa cache</h1><div class="form-card" style="max-width:700px"><p>Xóa bộ nhớ đệm giao diện của trình duyệt. Không xóa bài viết, ảnh hoặc dữ liệu Supabase.</p><button class="primary" onclick="clearUiCache()">Xóa cache giao diện</button></div>'}
 function clearUiCache(){try{sessionStorage.clear();toast('Đã xóa cache phiên. Trang sẽ tải lại.');setTimeout(()=>location.reload(),700)}catch(e){err(e)}}
-async function dashboard(){const [p,c]=await Promise.all([db.from('posts').select('id,status,views'),db.from('categories').select('id')]);if(p.error)throw p.error;if(c.error)throw c.error;let a=p.data||[],v=a.reduce((n,x)=>n+(x.views||0),0);$('#content').innerHTML='<h1>Bảng điều khiển</h1><p class="sub">Dữ liệu trực tiếp từ Supabase.</p><div class="grid stats">'+[['TỔNG BÀI VIẾT',a.length],['ĐANG XUẤT BẢN',a.filter(x=>x.status==='published').length],['TỔNG LƯỢT XEM',v],['DANH MỤC',c.data.length]].map(x=>'<div class="stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong><div class="trend">● Supabase</div></div>').join('')+'</div><div class="panel"><h3>Phiên đăng nhập</h3><p>'+esc(session.user.email)+' · Vai trò: <b>'+esc(profile.role)+'</b></p><p>Quyền thực tế được thực thi tại Supabase RLS.</p></div>'}
+async function dashboard(){
+ const [p,c,ch]=await Promise.all([
+  db.from('posts').select('id,title,slug,category,status,views,published_at,created_at'),
+  db.from('categories').select('id'),
+  db.from('post_chapters').select('views')
+ ]);
+ if(p.error)throw p.error;if(c.error)throw c.error;if(ch.error)throw ch.error;
+ const a=p.data||[],published=a.filter(x=>x.status==='published');
+ const postViews=published.reduce((n,x)=>n+(Number(x.views)||0),0);
+ const chapterViews=(ch.data||[]).reduce((n,x)=>n+(Number(x.views)||0),0);
+ const top=[...published].sort((x,y)=>(Number(y.views)||0)-(Number(x.views)||0)).slice(0,5);
+ $('#content').innerHTML='<h1>Bảng điều khiển</h1><p class="sub">Thống kê bài viết và lượt đọc được đồng bộ trực tiếp từ Supabase.</p><div class="grid stats">'+[
+  ['TỔNG BÀI VIẾT',a.filter(x=>x.status!=='trash').length],
+  ['ĐANG XUẤT BẢN',published.length],
+  ['LƯỢT XEM TRUYỆN',postViews.toLocaleString('vi-VN')],
+  ['LƯỢT XEM CHƯƠNG',chapterViews.toLocaleString('vi-VN')],
+  ['DANH MỤC',c.data.length]
+ ].map(x=>'<div class="stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong><div class="trend">● Supabase</div></div>').join('')+'</div><div class="panel"><div class="row between"><h3>Bài viết được xem nhiều</h3><button class="outline smallbtn" onclick="go(\'posts\')">Quản lý bài viết</button></div><div class="table-wrap"><table><thead><tr><th>TIÊU ĐỀ</th><th>DANH MỤC</th><th>TRẠNG THÁI</th><th>LƯỢT XEM</th></tr></thead><tbody>'+(
+ top.map(x=>'<tr><td><b>'+esc(x.title)+'</b><div class="hint">/'+esc(x.slug)+'</div></td><td>'+esc(x.category||'—')+'</td><td><span class="pill success">Đã xuất bản</span></td><td><b>'+(Number(x.views)||0).toLocaleString('vi-VN')+'</b></td></tr>').join('')||'<tr><td colspan="4">Chưa có bài viết xuất bản.</td></tr>'
+ )+'</tbody></table></div></div><div class="panel"><h3>Phiên đăng nhập</h3><p>'+esc(session.user.email)+' · Vai trò: <b>'+esc(profile.role)+'</b></p><p>Quyền thực tế được thực thi tại Supabase RLS.</p></div>';
+}
 async function loadP(){let {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});if(error)throw error;P=data||[]}
 async function loadC(){let {data,error}=await db.from('categories').select('*').order('name');if(error)throw error;C=data||[]}
 function canEditPost(p){return can('Admin','Editor')||(can('Author')&&p.created_by===session.user.id&&p.status==='draft')}
