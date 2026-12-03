@@ -195,7 +195,7 @@ async function analyzeChapters(){
   if(el.matches('div')&&el.querySelector('h1,h2,h3,h4,p,li,div'))return false;
   return true;
  });
- const panel=$('#chapterAnalysis');panel.classList.remove('hidden');quickChapterDrafts=[];
+ panel.classList.remove('hidden');quickChapterDrafts=[];
  if(!candidates.length){panel.innerHTML='<b>Chưa nhận diện được chương</b><p>Hỗ trợ: <code>chapter 1 tiêu đề</code>, <code>CHAPTER 1: Tiêu đề</code>, <code>Chapter 1 — Tiêu đề</code>, <code>Chương 1: Tiêu đề</code>, <code>Capítulo 1: Título</code>, <code>Episode 1: Title</code>, <code>Part 1: Title</code> hoặc <code>1. Tiêu đề</code>.</p>';return}
  candidates.forEach((heading,i)=>{
   const match=parseHeading(heading.innerText||heading.textContent||'');
