@@ -96,3 +96,18 @@ th:last-child{min-width:176px;white-space:nowrap}
 .media-pick:hover{border-color:var(--primary,#1687ef);transform:translateY(-1px)}
 .media-pick img{width:100%;height:115px;object-fit:cover;border-radius:8px;display:block}
 .media-pick small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}
+
+/* Chapter manager: fixed alignment for drag handle, index, title and metadata */
+.chapter-item>summary{display:grid!important;grid-template-columns:28px 48px minmax(0,1fr) 72px 112px!important;gap:10px!important;align-items:center!important;cursor:grab;min-height:44px}
+.chapter-item>summary>b{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.chapter-item>summary>.pill{justify-self:start;white-space:nowrap}
+.chapter-item>summary>.hint{justify-self:end;white-space:nowrap}
+.chapter-item>summary>.chapter-drag-handle{justify-self:center}
+.chapter-item>summary .pill:last-child{justify-self:end}
+.chapter-item .row{flex-wrap:wrap}
+@media(max-width:700px){
+ .chapter-item>summary{grid-template-columns:24px 40px minmax(0,1fr)!important;gap:7px!important}
+ .chapter-item>summary>.hint{grid-column:2;grid-row:2;justify-self:start}
+ .chapter-item>summary>.pill:last-child{grid-column:3;grid-row:2;justify-self:start}
+ .chapter-item>summary>b{grid-column:3;grid-row:1}
+}
