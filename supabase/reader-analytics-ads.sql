@@ -43,7 +43,8 @@ values
  ('home_bottom','Trang chủ — cuối trang',false),
  ('story_top','Đầu bài viết',false),
  ('story_inline','Giữa nội dung truyện',false),
- ('story_bottom','Cuối nội dung truyện',false)
+ ('story_bottom','Cuối nội dung truyện',false),
+ ('chapter_unlock','Khóa chương — quảng cáo mở khóa',true)
 on conflict (slot_key) do nothing;
 
 create table if not exists public.story_view_events (
