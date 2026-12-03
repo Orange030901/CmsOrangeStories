@@ -256,12 +256,39 @@ function panelQuickChapterSuccess(){
  if(panel)panel.innerHTML='<b>Đã chuyển nội dung thành '+editorChapters.length+' chương</b><p class="hint">Các chương đã được tự động xuất bản. Bạn có thể thêm ảnh đầu chương hoặc chỉnh sửa bất cứ lúc nào.</p>';
 }
 let aiChapterDrafts=[];
+async function ensureDraftPostForAI(){
+ if(!can('Admin','Editor','Author'))throw Error('Tài khoản không có quyền tạo truyện');
+ const title=$('#pTitle')?.value.trim()||'';
+ if(!title)throw Error('Hãy nhập tiêu đề truyện trước khi phân tích');
+ const slug=$('#pSlug')?.value.trim().toLowerCase()||slugify(title);
+ if(!slug||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))throw Error('Slug chưa hợp lệ. Hãy chỉnh lại đường dẫn truyện.');
+ const checkQuery=db.from('posts').select('id').eq('slug',slug);
+ const duplicate=editing?await checkQuery.neq('id',editing).maybeSingle():await checkQuery.maybeSingle();
+ if(duplicate.error)throw duplicate.error;
+ if(duplicate.data)throw Error('Slug này đã được sử dụng. Hãy đổi slug trước khi phân tích.');
+ const payload={title,slug,category:$('#pCategory')?.value||null,content:clean($('#pContent')?.innerHTML||''),lang,post_type:editing?(window.postDraft?.post_type||'post'):'chapter',status:$('#pStatus')?.value||'draft',intro_content:$('#pIntro')?.value||'',audio_youtube_url:$('#pAudio')?.value.trim()||null,skip_intro:!!$('#pSkipIntro')?.checked,updated_at:new Date().toISOString()};
+ if(can('Author')&&!can('Admin','Editor'))payload.status='draft';
+ if(editing){
+  const {error}=await db.from('posts').update(payload).eq('id',editing);if(error)throw error;
+ }else{
+  const {data,error}=await db.from('posts').insert({...payload,created_by:session.user.id}).select('id').single();
+  if(error)throw error;editing=data.id;
+  window.postDraft={...(window.postDraft||{}),...payload,id:editing};
+  editorChapters=[];
+  $('#autosaveState').textContent='Đã tự lưu bản nháp';
+  toast('Đã tự tạo bản nháp truyện. Không cần lưu thủ công trước khi phân tích.');
+ }
+ if($('#pSlug'))$('#pSlug').value=slug;
+ return {title,slug};
+}
 async function analyzeChaptersAI(){
  const source=$('#pContent')?.innerText?.trim()||'',title=$('#pTitle')?.value||'';
  if(!source)return toast('Hãy nhập hoặc dán nội dung truyện trước khi phân tích');
  if(source.length>60000)return toast('Nội dung quá dài. Hãy chia nhỏ dưới 60.000 ký tự mỗi lần phân tích.');
- const panel=$('#chapterAnalysis');panel.classList.remove('hidden');panel.innerHTML='<p class="hint">AI đang đọc nội dung và tách từng chương. Vui lòng chờ…</p>';
+ const panel=$('#chapterAnalysis');panel.classList.remove('hidden');panel.innerHTML='<p class="hint">Đang lưu bản nháp và phân tích chương bằng AI…</p>';
  try{
+  await ensureDraftPostForAI();
+  panel.innerHTML='<p class="hint">AI đang nhận diện ranh giới chương. Vui lòng chờ…</p>';
   const {data,error}=await db.functions.invoke('chapter-analyzer',{body:{content:source,title}});
   if(error)throw error;if(!Array.isArray(data?.chapters))throw Error(data?.error||'AI không trả về danh sách chương');
   aiChapterDrafts=data.chapters;
@@ -270,7 +297,7 @@ async function analyzeChaptersAI(){
  }catch(e){panel.innerHTML='<p class="hint">Không thể phân tích: '+esc(e.message||'Lỗi AI')+'</p>';err(e)}
 }
 async function saveAIChapters(){
- if(!editing)return toast('Hãy lưu thông tin truyện trước, sau đó mới lưu chương AI');
+ if(!editing)return toast('Hãy phân tích AI để CMS tự tạo bản nháp trước khi lưu chương.');
  if(!aiChapterDrafts.length)return toast('Không có chương để lưu');
  if(!confirm('Lưu '+aiChapterDrafts.length+' chương AI vào truyện này? Chương hiện có sẽ được giữ nguyên.'))return;
  const start=editorChapters.reduce((m,c)=>Math.max(m,Number(c.chapter_number)||0),0);
@@ -304,13 +331,12 @@ async function ads(){
  if(!can('Admin'))throw Error('Chỉ Admin được quản lý quảng cáo');
  const {data,error}=await db.from('ad_slots').select('*').order('slot_key');if(error)throw error;
  const slots=data||[];
- $('#content').innerHTML='<h1>Quản lý quảng cáo</h1><p class="sub">Cấu hình mã quảng cáo cho website người đọc. Chỉ Admin được thay đổi mã nhúng.</p><div class="panel"><p><b>Vị trí khóa chương:</b> chapter_unlock là quảng cáo riêng trong thanh mở khóa. Chương vẫn mở khóa bằng thao tác chờ, không yêu cầu nhấp quảng cáo. Phần đọc đầu chương hiển thị 40% trước khi khóa.</p><p><b>Kiểm soát định dạng:</b> home_inline (Native Banner), story_top và story_inline (iframe banner) được bật trong luồng đọc. home_top (Social Bar), home_bottom (Popunder) và story_bottom (Direct Link/redirect) đang lưu mã nhưng tắt vì có thể nổi, bật tab hoặc chuyển người đọc khỏi truyện. Không bật các zone này nếu mục tiêu là trải nghiệm đọc liền mạch.</p><p><b>An toàn:</b> Các mã quảng cáo thông thường được tải trong iframe sandbox; không dùng quảng cáo che nội dung, tự mở tab hoặc bắt buộc nhấp để mở khóa.</p></div>'+slots.map(a=>'<div class="form-card" style="max-width:1000px;margin:16px 0"><div class="row between"><h3>'+esc(a.label)+'</h3><label><input type="checkbox" id="adEnabled-'+a.slot_key+'" '+(a.enabled?'checked':'')+'> Bật vị trí này</label></div><label>Tên vị trí</label><input id="adLabel-'+a.slot_key+'" value="'+esc(a.label)+'"><label>Chiều cao khung (px)</label><input type="number" min="50" max="1200" id="adHeight-'+a.slot_key+'" value="'+Number(a.height_px||120)+'"><label>Mã quảng cáo HTML / JavaScript</label><textarea id="adCode-'+a.slot_key+'" rows="7" spellcheck="false" style="width:100%;font-family:monospace">'+esc(a.ad_code||'')+'</textarea><p class="hint">Mã chỉ chạy trên website người đọc khi vị trí được bật. Để trống nếu chưa có mã.</p><button class="primary" onclick="saveAdSlot(\''+a.slot_key+'\')">Lưu vị trí quảng cáo</button></div>').join('');
+ $('#content').innerHTML='<h1>Quản lý quảng cáo</h1><p class="sub">Cấu hình mã quảng cáo cho website người đọc. Chỉ Admin được thay đổi mã nhúng.</p><div class="panel"><p><b>Vị trí khóa chương:</b> chapter_unlock là quảng cáo riêng trong thanh mở khóa. Chương vẫn mở khóa bằng thao tác chờ, không yêu cầu nhấp quảng cáo. Phần đọc đầu chương hiển thị 40% trước khi khóa.</p><p><b>Kiểm soát định dạng:</b> home_inline (Native Banner), story_top và story_inline (iframe banner) được bật trong luồng đọc. chapter_unlock dùng Social Bar /14 trong khung riêng của khu vực mở khóa; home_bottom dùng Popunder ở cuối trang chủ; chapter_six dùng Direct Link /4 tại đầu Chương 6. Các zone này có thể mở quảng cáo mới khi người đọc tương tác; chúng được cô lập trong iframe và không được dùng làm điều kiện bắt buộc để mở khóa.</p><p><b>An toàn:</b> Các mã quảng cáo thông thường được tải trong iframe sandbox; không dùng quảng cáo che nội dung, tự mở tab hoặc bắt buộc nhấp để mở khóa.</p></div>'+slots.map(a=>'<div class="form-card" style="max-width:1000px;margin:16px 0"><div class="row between"><h3>'+esc(a.label)+'</h3><label><input type="checkbox" id="adEnabled-'+a.slot_key+'" '+(a.enabled?'checked':'')+'> Bật vị trí này</label></div><label>Tên vị trí</label><input id="adLabel-'+a.slot_key+'" value="'+esc(a.label)+'"><label>Chiều cao khung (px)</label><input type="number" min="50" max="1200" id="adHeight-'+a.slot_key+'" value="'+Number(a.height_px||120)+'"><label>Mã quảng cáo HTML / JavaScript</label><textarea id="adCode-'+a.slot_key+'" rows="7" spellcheck="false" style="width:100%;font-family:monospace">'+esc(a.ad_code||'')+'</textarea><p class="hint">Mã chỉ chạy trên website người đọc khi vị trí được bật. Để trống nếu chưa có mã.</p><button class="primary" onclick="saveAdSlot(\''+a.slot_key+'\')">Lưu vị trí quảng cáo</button></div>').join('');
 }
 async function saveAdSlot(key){
  if(!can('Admin'))return toast('Chỉ Admin được quản lý quảng cáo');
  const label=$('#adLabel-'+key).value.trim(),height=Number($('#adHeight-'+key).value),ad_code=$('#adCode-'+key).value,enabled=$('#adEnabled-'+key).checked;
  if(!label)return toast('Nhập tên vị trí quảng cáo');if(!Number.isInteger(height)||height<50||height>1200)return toast('Chiều cao phải từ 50 đến 1200 px');
- if(enabled&&['home_top','home_bottom','story_bottom'].includes(key))return toast('Zone này là Social Bar/Popunder/Direct Link có thể làm gián đoạn hoặc chuyển hướng người đọc. Hãy thay bằng mã banner an toàn trước khi bật.');
  const {error}=await db.from('ad_slots').update({label,height_px:height,ad_code,enabled,updated_at:new Date().toISOString()}).eq('slot_key',key);if(error)return err(error);toast('Đã lưu vị trí quảng cáo');
 }
 async function settings(){if(!can('Admin'))throw Error('Chỉ Admin');let {data,error}=await db.from('cms_settings').select('settings').eq('id',1).maybeSingle();if(error)throw error;S=data?.settings||{};$('#content').innerHTML='<h1>Cài đặt chung</h1><div class="form-card" style="max-width:800px"><label>Chế độ quảng cáo</label><input id="sAds" value="'+esc(S.ads||'')+'"><label>Ẩn quảng cáo ở quốc gia</label><input id="sCountries" value="'+esc(S.hiddenCountries||'')+'"><label>Analytics ID</label><input id="sAnalytics" value="'+esc(S.analytics||'')+'"><label>Favicon URL</label><input id="sFavicon" value="'+esc(S.favicon||'')+'"><button class="primary" style="margin-top:18px" onclick="saveSettings()">Lưu</button></div>'}
