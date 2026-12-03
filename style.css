@@ -111,3 +111,8 @@ th:last-child{min-width:176px;white-space:nowrap}
  .chapter-item>summary>.pill:last-child{grid-column:3;grid-row:2;justify-self:start}
  .chapter-item>summary>b{grid-column:3;grid-row:1}
 }
+/* Keep save and chapter analysis actions reachable while editing */
+.post-editor-head{position:sticky;top:0;z-index:6;background:var(--panel);padding:12px 0;border-bottom:1px solid var(--line)}
+.post-editor-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.post-editor-main .analysis-panel{margin-top:12px}
+@media(max-width:650px){.post-editor-actions{width:100%;justify-content:flex-start}.post-editor-head{gap:10px}.post-editor-actions button{flex:1}}
