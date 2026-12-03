@@ -279,7 +279,7 @@ async function ensureDraftPostForAI(){
  const duplicate=editing?await checkQuery.neq('id',editing).maybeSingle():await checkQuery.maybeSingle();
  if(duplicate.error)throw duplicate.error;
  if(duplicate.data)throw Error('Slug này đã được sử dụng. Hãy đổi slug trước khi phân tích.');
- const payload={title,slug,category:$('#pCategory')?.value||null,content:clean($('#pContent')?.innerHTML||''),lang,post_type:editing?(window.postDraft?.post_type||'post'):'chapter',status:$('#pStatus')?.value||'draft',intro_content:$('#pIntro')?.value||'',audio_youtube_url:$('#pAudio')?.value.trim()||null,skip_intro:!!$('#pSkipIntro')?.checked,updated_at:new Date().toISOString()};
+ const imageUrl=$('#pImage')?.value.trim()||null;if(imageUrl&&!/^https?:\/\//i.test(imageUrl))throw Error('URL ảnh không hợp lệ');const payload={title,slug,category:$('#pCategory')?.value||null,content:clean($('#pContent')?.innerHTML||''),lang,post_type:editing?(window.postDraft?.post_type||'post'):'chapter',status:$('#pStatus')?.value||'draft',intro_content:$('#pIntro')?.value||'',audio_youtube_url:$('#pAudio')?.value.trim()||null,skip_intro:!!$('#pSkipIntro')?.checked,image_url:imageUrl,seo_title:$('#pSeo')?.value.trim()||null,seo_description:$('#pDesc')?.value.trim()||null,featured:!!$('#pFeatured')?.checked,updated_at:new Date().toISOString()};
  if(can('Author')&&!can('Admin','Editor'))payload.status='draft';
  if(editing){
   const {error}=await db.from('posts').update(payload).eq('id',editing);if(error)throw error;
