@@ -54,65 +54,41 @@ async function loadC(){let {data,error}=await db.from('categories').select('*').
 function canEditPost(p){return can('Admin','Editor')||(can('Author')&&p.created_by===session.user.id&&p.status==='draft')}
 let postMode='active',editing=null,lang='EN',autoSaveTimer=null,slugManuallyEdited=false,postPage=0;const postPageSize=25;
 function makeShareSlug(slug){if(slug.length<=180)return slug;let h=2166136261;for(let i=0;i<slug.length;i++){h^=slug.charCodeAt(i);h=Math.imul(h,16777619)}return slug.slice(0,160)+'-'+(h>>>0).toString(36)}
-async function getVerifiedShareEntry(p){
- if(!p||p.status!=='published'||!p.slug)throw new Error('Truyện chưa được xuất bản hoặc chưa có slug');
- const base=(cfg.READER_SITE_URL||'https://orange030901.github.io/WebOrangeStories/').replace(/\/$/,'');
- const manifestUrl=base+'/s/share-manifest.json?check='+Date.now();
- const response=await fetch(manifestUrl,{cache:'no-store',headers:{'cache-control':'no-cache'}});
- if(!response.ok)throw new Error('Web chưa đồng bộ danh sách chia sẻ (HTTP '+response.status+'). Hãy chờ Web cập nhật rồi thử lại.');
- const manifest=await response.json();
- const routeSlug=makeShareSlug(p.slug);
- const expectedShare=base+'/s/'+encodeURIComponent(routeSlug)+'/';
- const expectedReader=base+'/story.html?slug='+encodeURIComponent(p.slug);
- const entry=(manifest.stories||[]).find(x=>x.canonicalSlug===p.slug&&x.routeSlug===routeSlug&&!x.isAlias);
- if(!entry||entry.slug!==p.slug||entry.routeSlug!==routeSlug||entry.shareUrl!==expectedShare||entry.readerUrl!==expectedReader||!entry.hasCover||!entry.coverUrl)
-  throw new Error('Slug của truyện chưa được tạo thành trang chia sẻ riêng trên Web. Hãy chờ Web đồng bộ rồi thử lại.');
- if(!p.image_url||entry.sourceCoverUrl!==p.image_url)throw new Error('Ảnh bìa trên Web chưa khớp ảnh bìa đang lưu trong CMS. Hãy lưu ảnh và chờ Web đồng bộ.');
- const expectedTitle=p.seo_title||p.title;
- if(entry.title!==expectedTitle)throw new Error('Tiêu đề trên trang chia sẻ chưa khớp với truyện trong CMS. Hãy chờ Web đồng bộ.');
- const page=await fetch(entry.shareUrl,{cache:'no-store'});
- if(!page.ok)throw new Error('Trang chia sẻ chưa sẵn sàng (HTTP '+page.status+'). Vui lòng thử lại sau khi Web triển khai.');
- const html=await page.text();
- if(!html.includes('property="og:image"')||!html.includes(entry.coverUrl)||!html.includes('property="og:title"'))
-  throw new Error('Trang chia sẻ chưa có đủ Open Graph. Không sao chép link lúc này.');
- const image=await fetch(entry.coverUrl,{method:'HEAD',cache:'no-store'});
- if(!image.ok||!(image.headers.get('content-type')||'').toLowerCase().includes('image/jpeg'))
-  throw new Error('Ảnh bìa chia sẻ chưa truy cập được. Vui lòng thử lại sau khi Web đồng bộ.');
- return {base,entry};
+function getDirectStoryUrl(p){
+ if(!p||!p.slug)throw new Error('Truyện chưa có slug');
+ const base=(cfg.READER_SITE_URL||'https://orange030901.github.io/WebOrangeStories/').replace(/\\/$/,'');
+ return base+'/story.html?slug='+encodeURIComponent(p.slug);
 }
-async function copyEditorShareUrl(){if(!editing)return toast('Hãy lưu truyện trước khi sao chép link');const p=P.find(x=>x.id===editing);if(!p)return toast('Không tìm thấy truyện đã lưu');if($('#pSlug').value.trim()!==p.slug||$('#pImage').value.trim()!==(p.image_url||''))return toast('Bạn vừa thay đổi slug hoặc ảnh bìa. Hãy lưu truyện trước khi sao chép link.');await copyPostUrl(editing)}
+async function copyEditorShareUrl(){if(!editing)return toast('Hãy lưu truyện trước khi sao chép link');const p=P.find(x=>x.id===editing);if(!p)return toast('Không tìm thấy truyện đã lưu');if($('#pSlug').value.trim()!==p.slug)return toast('Bạn vừa thay đổi slug. Hãy lưu truyện trước khi sao chép link.');await copyPostUrl(editing)}
 async function copyPostUrl(id){
  const p=P.find(x=>x.id===id);if(!p)return;
- try{const {entry}=await getVerifiedShareEntry(p);await navigator.clipboard.writeText(entry.shareUrl);toast('Đã xác minh trang và ảnh bìa trên Web. Đã sao chép link Facebook')}
- catch(e){toast(e.message||'Chưa thể xác minh link chia sẻ')}
+ try{const url=getDirectStoryUrl(p);await navigator.clipboard.writeText(url);toast('Đã sao chép link đọc truyện trực tiếp')}
+ catch(e){toast(e.message||'Chưa thể sao chép link')}
 }
 async function openPostShareKit(id){
  const p=P.find(x=>x.id===id);if(!p)return;
- let verified;
- try{verified=await getVerifiedShareEntry(p)}catch(e){return toast(e.message||'Trang chia sẻ chưa sẵn sàng')}
- const entry=verified.entry,url=entry.shareUrl,image=entry.coverUrl;
- $('#modalBody').innerHTML='<div><h2>Chia sẻ truyện lên Facebook</h2><p class="sub">CMS đã kiểm tra trang chia sẻ và ảnh bìa công khai trên Web trước khi cho phép sao chép.</p>'+
- '<div style="margin:14px 0"><img src="'+esc(image)+'" alt="Ảnh bìa '+esc(p.title)+'" style="display:block;width:100%;max-height:340px;object-fit:contain;background:var(--panel2);border-radius:12px"><div class="row" style="margin-top:10px"><a class="outline" href="'+esc(image)+'" target="_blank" rel="noopener">Mở ảnh bìa để lưu</a><button class="outline" type="button" onclick="downloadPostCover(this.dataset.id)" data-id="'+esc(p.id)+'">Tải ảnh bìa</button></div></div>'+
- '<label>Link chia sẻ đã xác minh</label><div class="row" style="gap:8px"><input readonly value="'+esc(url)+'" style="flex:1;min-width:0"><button class="primary" type="button" onclick="copyPostUrl(this.dataset.id)" data-id="'+esc(p.id)+'">Sao chép link</button></div>'+
+ let url;try{url=getDirectStoryUrl(p)}catch(e){return toast(e.message)}
+ const image=p.image_url||'';
+ $('#modalBody').innerHTML='<div><h2>Chia sẻ truyện</h2><p class="sub">Link trực tiếp đến đúng truyện trên website OrangeStories. Không cần chờ đồng bộ trang chia sẻ.</p>'+
+ (image?'<div style="margin:14px 0"><img src="'+esc(image)+'" alt="Ảnh bìa '+esc(p.title)+'" style="display:block;width:100%;max-height:260px;object-fit:contain;background:var(--panel2);border-radius:12px"></div>':'')+
+ '<label>Link đọc và chia sẻ</label><div class="row" style="gap:8px"><input readonly value="'+esc(url)+'" style="flex:1;min-width:0"><button class="primary" type="button" onclick="copyPostUrl(this.dataset.id)" data-id="'+esc(p.id)+'">Sao chép link</button></div>'+
  '<label style="display:block;margin-top:14px">Nội dung bình luận NEXT PART</label><div class="row" style="gap:8px"><input readonly value="NEXT PART: '+esc(url)+'" style="flex:1;min-width:0"><button class="outline" type="button" onclick="copyNextPartComment(this.dataset.id)" data-id="'+esc(p.id)+'">Sao chép bình luận</button></div>'+
- '<p class="hint" style="margin-top:14px"><b>Đăng bài:</b> dán link và chờ Facebook tạo thẻ xem trước. <b>Bình luận NEXT PART:</b> tải ảnh bìa và đính kèm ảnh trực tiếp vào bình luận, sau đó dán nội dung NEXT PART.</p></div>';
+ '<p class="hint" style="margin-top:14px">Link mở thẳng trang đọc truyện. Ảnh xem trước Facebook phụ thuộc vào metadata mà website cung cấp cho URL này.</p></div>';
  openModal();
 }
 async function downloadPostCover(id){
- const p=P.find(x=>x.id===id);if(!p)return;
+ const p=P.find(x=>x.id===id);if(!p||!p.image_url)return toast('Truyện chưa có ảnh bìa');
  try{
-  const {entry}=await getVerifiedShareEntry(p);
-  const response=await fetch(entry.coverUrl,{cache:'no-store'});if(!response.ok)throw new Error('Không tải được ảnh bìa chia sẻ');
+  const response=await fetch(p.image_url);if(!response.ok)throw new Error('Không tải được ảnh bìa');
   const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=objectUrl;a.download=(makeShareSlug(p.slug||'orangestories')||'orangestories')+'-facebook-cover.jpg';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('Đã tải ảnh bìa Facebook 1200×630');
+  a.href=objectUrl;a.download=(makeShareSlug(p.slug||'orangestories')||'orangestories')+'-cover';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('Đã tải ảnh bìa');
  }catch(e){toast(e.message||'Không tải được ảnh bìa')}
 }
 async function copyNextPartComment(id){
  const p=P.find(x=>x.id===id);if(!p)return;
- try{const {entry}=await getVerifiedShareEntry(p);const text='NEXT PART: '+entry.shareUrl;
-  await navigator.clipboard.writeText(text);toast('Đã xác minh trang và ảnh bìa. Đã sao chép NEXT PART')}
- catch(e){toast(e.message||'Chưa thể xác minh link NEXT PART')}
+ try{const url=getDirectStoryUrl(p);await navigator.clipboard.writeText('NEXT PART: '+url);toast('Đã sao chép bình luận NEXT PART')}
+ catch(e){toast(e.message||'Chưa thể sao chép')}
 }
 async function posts(){
  if(!C.length)await loadC();
