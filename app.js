@@ -56,7 +56,7 @@ let postMode='active',editing=null,lang='EN',autoSaveTimer=null,slugManuallyEdit
 function makeShareSlug(slug){if(slug.length<=180)return slug;let h=2166136261;for(let i=0;i<slug.length;i++){h^=slug.charCodeAt(i);h=Math.imul(h,16777619)}return slug.slice(0,160)+'-'+(h>>>0).toString(36)}
 function getDirectStoryUrl(p){
  if(!p||!p.slug)throw new Error('Truyện chưa có slug');
- const base=(cfg.READER_SITE_URL||'https://orange030901.github.io/WebOrangeStories/').replace(/\\/$/,'');
+ const base=(cfg.READER_SITE_URL||'https://orange030901.github.io/WebOrangeStories/').replace(/\/$/,'');
  return base+'/story.html?slug='+encodeURIComponent(p.slug);
 }
 async function copyEditorShareUrl(){if(!editing)return toast('Hãy lưu truyện trước khi sao chép link');const p=P.find(x=>x.id===editing);if(!p)return toast('Không tìm thấy truyện đã lưu');if($('#pSlug').value.trim()!==p.slug)return toast('Bạn vừa thay đổi slug. Hãy lưu truyện trước khi sao chép link.');await copyPostUrl(editing)}
