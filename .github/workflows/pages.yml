@@ -36,6 +36,7 @@ jobs:
           mkdir -p _site
           cp index.html app.js style.css config.js _site/
           touch _site/.nojekyll
+          node -e 'const fs=require("fs"); const a=fs.readFileSync("_site/app.js","utf8"); const c=fs.readFileSync("_site/config.js","utf8"); if(!a.includes("function makeShareSlug") || !a.includes("function copyPostUrl") || !c.includes("https://orange030901.github.io/WebOrangeStories/")) { console.error("CMS share URL helper or Orange030901 reader URL missing from deployment artifact."); process.exit(1); } console.log("CMS share URL helper and reader URL verified in deployment artifact.");'
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
