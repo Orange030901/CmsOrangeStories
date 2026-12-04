@@ -66,7 +66,8 @@ function openPostShareKit(id){
  $('#modalBody').innerHTML='<div><h2>Chia sẻ truyện lên Facebook</h2><p class="sub">Để ảnh chắc chắn xuất hiện trong bình luận, hãy đính kèm ảnh bìa như một ảnh bình luận riêng rồi dán link truyện.</p>'+
  (safeImage?'<div style="margin:14px 0"><img src="'+esc(safeImage)+'" alt="Ảnh bìa '+esc(p.title)+'" style="display:block;width:100%;max-height:340px;object-fit:contain;background:var(--panel2);border-radius:12px"><div class="row" style="margin-top:10px"><a class="outline" href="'+esc(safeImage)+'" target="_blank" rel="noopener">Mở ảnh bìa để lưu</a><button class="outline" type="button" onclick="downloadPostCover(this.dataset.id)" data-id="'+esc(p.id)+'">Tải ảnh bìa</button></div></div>':'<p class="hint">Truyện này chưa có ảnh bìa hợp lệ. Hãy thêm ảnh bìa trong CMS trước.</p>')+
  '<label>Link chia sẻ</label><div class="row" style="gap:8px"><input readonly value="'+esc(url)+'" style="flex:1;min-width:0"><button class="primary" type="button" onclick="copyPostUrl(this.dataset.id)" data-id="'+esc(p.id)+'">Sao chép link</button></div>'+
- '<p class="hint" style="margin-top:14px">Đăng bài: dán link vào nội dung và chờ Facebook tải xem trước. Bình luận: tải ảnh bìa lên bằng nút ảnh của Facebook, sau đó đăng link truyện trong bình luận.</p></div>';
+ '<label style="display:block;margin-top:14px">Nội dung bình luận NEXT PART</label><div class="row" style="gap:8px"><input readonly value="NEXT PART: '+esc(url)+'" style="flex:1;min-width:0"><button class="outline" type="button" onclick="copyNextPartComment(this.dataset.id)" data-id="'+esc(p.id)+'">Sao chép bình luận</button></div>'+
+ '<p class="hint" style="margin-top:14px"><b>Đăng bài:</b> dán link vào nội dung, chờ Facebook tải thẻ xem trước có ảnh. <b>Bình luận NEXT PART:</b> tải ảnh bìa ở nút phía trên, đính kèm ảnh vào bình luận trước, rồi dán nội dung NEXT PART. Facebook không tự tạo ảnh xem trước cho link nằm trong bình luận.</p></div>';
  openModal();
 }
 async function downloadPostCover(id){
@@ -77,6 +78,14 @@ async function downloadPostCover(id){
   a.href=objectUrl;a.download=(makeShareSlug(p.slug||'orangestories')||'orangestories')+'-cover.'+((blob.type.split('/')[1]||'jpg').replace('jpeg','jpg'));
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);toast('Đã tải ảnh bìa');
  }catch(e){window.open(p.image_url,'_blank','noopener');toast('Đã mở ảnh bìa. Nhấn chuột phải để lưu ảnh');}
+}
+async function copyNextPartComment(id){
+ const p=P.find(x=>x.id===id);if(!p)return;
+ if(p.status!=='published'||!p.slug)return toast('Truyện cần được xuất bản trước khi chia sẻ');
+ const base=(cfg.READER_SITE_URL||'https://orange030901.github.io/WebOrangeStories/').replace(/\/$/,'');
+ const text='NEXT PART: '+base+'/s/'+encodeURIComponent(makeShareSlug(p.slug))+'/';
+ try{await navigator.clipboard.writeText(text);toast('Đã sao chép nội dung bình luận NEXT PART')}
+ catch(e){const input=document.createElement('textarea');input.value=text;document.body.appendChild(input);input.select();const ok=document.execCommand('copy');input.remove();toast(ok?'Đã sao chép bình luận NEXT PART':'Không thể sao chép bình luận')}
 }
 async function posts(){
  if(!C.length)await loadC();
